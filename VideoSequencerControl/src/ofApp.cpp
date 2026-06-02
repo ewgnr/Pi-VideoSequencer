@@ -41,22 +41,33 @@ void ofApp::update()
         if (duration <= 0.0)
             continue;
 
-        if (elapsed >= duration)
-        {
-            deviceStartTime[device] = std::chrono::steady_clock::now();
-            nextClipIndex[device] = 0;
-            elapsed = 0.0;
-        }
-
         int& nextIndex = nextClipIndex[device];
 
         while (nextIndex < clips.size() && elapsed >= clips[nextIndex].startTime)
         {
-            triggerMessage(clips[nextIndex]);
 
-            nextIndex++;
+			const ClipEvent& clip = clips[nextIndex];
+
+			if (clip.loop == 1)
+			{
+				handleLoopReset(device);
+				break;
+			}
+
+			triggerMessage(clip);
+			nextIndex++;
+
         }
     }
+}
+
+//--------------------------------------------------------------
+void ofApp::handleLoopReset(int device)
+{
+    deviceStartTime[device] = std::chrono::steady_clock::now();
+    nextClipIndex[device] = 0;
+
+    std::cout << "[LOOP RESET] device " << device << std::endl;
 }
 
 //--------------------------------------------------------------
@@ -108,11 +119,15 @@ void ofApp::loadScore()
 
             // START FRAME
             std::getline(ss, token, ',');
-            clip.startFrame = std::stoi(token);
+            clip.startSecond = std::stoi(token);
 
             // END FRAME
             std::getline(ss, token, ',');
-            clip.endFrame = std::stoi(token);
+            clip.endSecond = std::stoi(token);
+
+			// LOOP FLAG
+			std::getline(ss, token, ',');
+			clip.loop = std::stoi(token);
         }
         catch (const std::exception& e)
         {
@@ -126,7 +141,7 @@ void ofApp::loadScore()
 
         deviceClips[deviceIndex].push_back(clip);
 
-        double clipDuration = clip.endFrame - clip.startFrame;
+        double clipDuration = clip.endSecond - clip.startSecond;
         double clipEndTime = clip.startTime + clipDuration;
 
         deviceDurations[deviceIndex] = std::max(
@@ -163,8 +178,8 @@ void ofApp::triggerMessage(const ClipEvent& clip)
     m.setAddress(oscAddress);
 
     m.addIntArg(clip.movie);
-    m.addIntArg(clip.startFrame);
-    m.addIntArg(clip.endFrame);
+    m.addIntArg(clip.startSecond);
+    m.addIntArg(clip.endSecond);
 
     int senderIndex = clip.device - 1;
 
@@ -175,8 +190,8 @@ void ofApp::triggerMessage(const ClipEvent& clip)
         std::cout << "[OSC] "
                   << oscAddress
                   << " | movie: " << clip.movie
-                  << " | start: " << clip.startFrame
-                  << " | end: " << clip.endFrame
+                  << " | start: " << clip.startSecond
+                  << " | end: " << clip.endSecond
                   << " | host: " << hosts[senderIndex]
                   << ":" << SENDPORT
                   << std::endl;

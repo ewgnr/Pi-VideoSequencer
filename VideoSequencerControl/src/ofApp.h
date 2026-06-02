@@ -12,8 +12,9 @@ struct ClipEvent
 	double startTime = 0;
     int device = 0;
     int movie = 0;
-	double startFrame = 0;
-	double endFrame = 0;
+	int startSecond = 0;
+	int endSecond = 0;
+	int loop;
 };
 
 class ofApp : public ofBaseApp{
@@ -21,6 +22,7 @@ class ofApp : public ofBaseApp{
 	public:
 		void setup();
 		void update();
+		void handleLoopReset(int device);
 		void draw();
 		void loadScore();
 		void triggerMessage(const ClipEvent& clip);

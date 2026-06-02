@@ -37,8 +37,8 @@ void ofApp::setup()
 void ofApp::loadVideo(int index, int start, int stop)
 {
 	countFilenames = index;
-	startTime = start;
-	stopTime = stop;
+    startTime = std::max(0, start);
+    stopTime  = std::max(startTime, stop);
 
 	std::cout << "Loading video index: " << index << std::endl;
 	std::cout << "start: " << start << " stop: " << stop << std::endl;
@@ -80,6 +80,7 @@ void ofApp::update()
             plane.mapTexCoords(0, 0, myMovie->getWidth(), myMovie->getHeight());
 
             metadataReady = false;
+			currentFramerate = 0;
         }
     }
 
@@ -131,9 +132,15 @@ void ofApp::update()
         ofxOscMessage m;
         receiver.getNextMessage(m);
 
-        if (m.getAddress() == "/video_player/6")
+        if (m.getAddress() == "/video_player/1")
         {
-            loadVideo(m.getArgAsInt(0), m.getArgAsInt(1), m.getArgAsInt(2));
+			if (m.getNumArgs() >= 3 &&
+				m.getArgType(0) == OFXOSC_TYPE_INT32 &&
+				m.getArgType(1) == OFXOSC_TYPE_INT32 &&
+				m.getArgType(2) == OFXOSC_TYPE_INT32)
+			{
+				loadVideo(m.getArgAsInt(0), m.getArgAsInt(1), m.getArgAsInt(2));
+			}
         }
     }
 }
@@ -149,8 +156,8 @@ void ofApp::draw()
     ofPushMatrix();
     ofTranslate(ofGetWidth() / 2, ofGetHeight() / 2);
 
-    if (myMovie && myMovie->isLoaded())
-    {
+	if (myMovie && myMovie->isLoaded() && myMovie->getTexture().isAllocated())
+	{
         myMovie->getTexture().bind();
         plane.draw();
         myMovie->getTexture().unbind();
@@ -174,13 +181,9 @@ void ofApp::keyPressed(int key)
 
 	countFilenames += 1;
 
-	if (!isLoading)
+	if (metadataReady)
 	{
-		loadVideo((countFilenames + 1), 0, 5);
-	}
-	else
-	{
-		std::cout << "Already loading..." << std::endl;
+		loadVideo((countFilenames % fileNames.size()), 0, 5);
 	}
 */
 }
